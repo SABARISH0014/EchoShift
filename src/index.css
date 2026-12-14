@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: #070b14;
+    color: #f1f5f9;
+    font-family: var(--font-sans);
+    letter-spacing: 0.01em;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+/* Smooth compositor-only animations for the game arena */
+@keyframes robot-hover {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes echo-flicker {
+  0%, 100% {
+    opacity: 0.88;
+  }
+  50% {
+    opacity: 0.68;
+  }
+}
+
+@keyframes portal-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes portal-spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes ripple-burst {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes bump-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes float-particle {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(var(--tx, 0px), var(--ty, -28px)) scale(0.15);
+    opacity: 0;
+  }
+}
+
+@keyframes grid-drift {
+  0% {
+    transform: translateY(0px);
+  }
+  100% {
+    transform: translateY(48px);
+  }
+}
+
+.animate-robot-hover {
+  animation: robot-hover 2.2s ease-in-out infinite;
+}
+
+.animate-echo-flicker {
+  animation: echo-flicker 2.4s ease-in-out infinite;
+}
+
+.animate-portal-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: portal-spin 7s linear infinite;
+}
+
+.animate-portal-spin-reverse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: portal-spin-reverse 5s linear infinite;
+}
+
+.animate-ripple-burst {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ripple-burst 550ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-bump {
+  animation: bump-shake 160ms ease-in-out;
+}
+
+.animate-particle {
+  animation: float-particle 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-grid-drift {
+  animation: grid-drift 6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-robot-hover,
+  .animate-echo-flicker,
+  .animate-portal-spin,
+  .animate-portal-spin-reverse,
+  .animate-grid-drift {
+    animation: none !important;
+  }
+}
+
+.reduced-motion .animate-robot-hover,
+.reduced-motion .animate-echo-flicker,
+.reduced-motion .animate-portal-spin,
+.reduced-motion .animate-portal-spin-reverse,
+.reduced-motion .animate-grid-drift {
+  animation: none !important;
+}

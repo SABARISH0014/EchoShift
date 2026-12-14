@@ -1,0 +1,6 @@
+{
+  "name": "ECHO SHIFT: The Time Loop",
+  "description": "A futuristic 2D cyberpunk time-loop puzzle game where every move leaves a holographic echo clone.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
