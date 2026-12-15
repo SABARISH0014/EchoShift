@@ -11,10 +11,11 @@
   body,
   #root {
     min-height: 100%;
-    background-color: #070b14;
+    background-color: #050811;
     color: #f1f5f9;
     font-family: var(--font-sans);
     letter-spacing: 0.01em;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1,
@@ -24,6 +25,194 @@
     font-family: var(--font-display);
     text-wrap: balance;
   }
+}
+
+/* =========================================================
+   3D GAMIFIED ARCADE UI & HOLOGRAPHIC DECK SYSTEM
+   ========================================================= */
+
+.stage-3d-perspective {
+  perspective: 1180px;
+  perspective-origin: 50% 42%;
+}
+
+.cyber-floor-plane {
+  transform: perspective(640px) rotateX(68deg);
+  transform-origin: center top;
+  background-image:
+    linear-gradient(to right, rgba(34, 211, 238, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(168, 85, 247, 0.22) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 72% at 50% 30%, rgba(0, 0, 0, 0.85) 0%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 72% at 50% 30%, rgba(0, 0, 0, 0.85) 0%, transparent 78%);
+}
+
+/* 3D Holographic Console Surface */
+.panel-3d {
+  background: linear-gradient(180deg, rgba(18, 28, 52, 0.94) 0%, rgba(10, 16, 32, 0.96) 100%);
+  border: 1px solid rgba(100, 116, 139, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -2px 0 rgba(2, 6, 23, 0.65),
+    0 12px 32px rgba(2, 6, 23, 0.7),
+    0 4px 0 rgba(7, 11, 22, 0.95);
+}
+
+.card-3d {
+  background: linear-gradient(165deg, rgba(18, 29, 54, 0.95) 0%, rgba(9, 15, 30, 0.98) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 6px 0 rgba(6, 10, 20, 0.95),
+    0 14px 30px rgba(2, 6, 23, 0.72);
+  transition:
+    transform 170ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 170ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 170ms ease;
+}
+
+.card-3d:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 9px 0 rgba(6, 10, 20, 0.95),
+    0 20px 40px rgba(2, 6, 23, 0.85);
+}
+
+.card-3d:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 3px 0 rgba(6, 10, 20, 0.95),
+    0 6px 14px rgba(2, 6, 23, 0.7);
+}
+
+/* Tactile 3D Arcade Buttons (physical keycap extrusion + press depth) */
+.btn-3d-cyan {
+  background: linear-gradient(180deg, #22d3ee 0%, #06b6d4 100%);
+  color: #020617;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 5px 0 #0e7490,
+    0 12px 28px rgba(6, 182, 212, 0.38);
+  transition: transform 110ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 110ms ease, filter 110ms ease;
+}
+.btn-3d-cyan:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 6px 0 #0e7490,
+    0 16px 34px rgba(6, 182, 212, 0.48);
+}
+.btn-3d-cyan:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 2px 0 #0e7490,
+    0 4px 12px rgba(6, 182, 212, 0.3);
+}
+
+.btn-3d-fuchsia {
+  background: linear-gradient(180deg, #e879f9 0%, #c026d3 100%);
+  color: #090312;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 5px 0 #86198f,
+    0 12px 28px rgba(217, 70, 239, 0.42);
+  transition: transform 110ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 110ms ease, filter 110ms ease;
+}
+.btn-3d-fuchsia:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    0 6px 0 #86198f,
+    0 16px 34px rgba(217, 70, 239, 0.52);
+}
+.btn-3d-fuchsia:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 2px 0 #86198f,
+    0 4px 12px rgba(217, 70, 239, 0.32);
+}
+
+.btn-3d-emerald {
+  background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+  color: #022c22;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 5px 0 #047857,
+    0 12px 26px rgba(16, 185, 129, 0.38);
+  transition: transform 110ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 110ms ease, filter 110ms ease;
+}
+.btn-3d-emerald:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+.btn-3d-emerald:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 2px 0 #047857,
+    0 4px 10px rgba(16, 185, 129, 0.28);
+}
+
+.btn-3d-amber {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  color: #1c1002;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 4px 0 #92400e,
+    0 10px 22px rgba(245, 158, 11, 0.34);
+  transition: transform 110ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 110ms ease;
+}
+.btn-3d-amber:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 1px 0 #92400e;
+}
+
+.btn-3d-rose {
+  background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 4px 0 #9f1239,
+    0 10px 24px rgba(244, 63, 94, 0.36);
+  transition: transform 110ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 110ms ease;
+}
+.btn-3d-rose:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 1px 0 #9f1239;
+}
+
+.btn-3d-slate {
+  background: linear-gradient(180deg, #1e2d4d 0%, #111b33 100%);
+  border: 1px solid rgba(100, 116, 139, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 4px 0 #070c18,
+    0 8px 18px rgba(2, 6, 23, 0.55);
+  transition: transform 100ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 100ms ease, border-color 120ms ease;
+}
+.btn-3d-slate:hover:not(:disabled) {
+  border-color: rgba(34, 211, 238, 0.55);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 5px 0 #070c18,
+    0 10px 22px rgba(2, 6, 23, 0.65);
+}
+.btn-3d-slate:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 0 #070c18,
+    0 3px 8px rgba(2, 6, 23, 0.45);
 }
 
 /* Smooth compositor-only animations for the game arena */
@@ -38,10 +227,10 @@
 
 @keyframes echo-flicker {
   0%, 100% {
-    opacity: 0.88;
+    opacity: 0.9;
   }
   50% {
-    opacity: 0.68;
+    opacity: 0.7;
   }
 }
 
@@ -99,10 +288,19 @@
 
 @keyframes grid-drift {
   0% {
-    transform: translateY(0px);
+    background-position: 0px 0px;
   }
   100% {
-    transform: translateY(48px);
+    background-position: 0px 56px;
+  }
+}
+
+@keyframes float-3d-orb {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) rotate(12deg);
   }
 }
 
@@ -141,7 +339,20 @@
 }
 
 .animate-grid-drift {
-  animation: grid-drift 6s linear infinite;
+  animation: grid-drift 3.4s linear infinite;
+}
+
+.animate-float-3d {
+  animation: float-3d-orb 7s ease-in-out infinite;
+}
+
+/* Hide scrollbars cleanly for mobile horizontal sector ribbon */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -149,7 +360,8 @@
   .animate-echo-flicker,
   .animate-portal-spin,
   .animate-portal-spin-reverse,
-  .animate-grid-drift {
+  .animate-grid-drift,
+  .animate-float-3d {
     animation: none !important;
   }
 }
@@ -158,6 +370,7 @@
 .reduced-motion .animate-echo-flicker,
 .reduced-motion .animate-portal-spin,
 .reduced-motion .animate-portal-spin-reverse,
-.reduced-motion .animate-grid-drift {
+.reduced-motion .animate-grid-drift,
+.reduced-motion .animate-float-3d {
   animation: none !important;
 }

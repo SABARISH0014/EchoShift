@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ArrowUp,
   Award,
+  Box,
   Clock,
   Copy,
   Eye,
@@ -31,9 +32,10 @@ import {
   triggerEchoShift,
   undoLastAction,
 } from '../game/engine';
-import { LEVELS } from '../game/levels';
+import { LEVELS, SECTORS } from '../game/levels';
 import { ACHIEVEMENTS } from '../game/storage';
 import { ActionMove, AchievementId, GameState, LevelDef, PlayerProfile } from '../game/types';
+import { CyberStage3D } from './CyberStage3D';
 import { MobileTouchPad } from './MobileTouchPad';
 import { PuzzleArena } from './PuzzleArena';
 
@@ -47,6 +49,7 @@ interface GameplayViewProps {
   onHowToPlay: () => void;
   onToggleMute: () => void;
   onToggleGhostPaths: () => void;
+  onToggleView3D: () => void;
 }
 
 const MOVE_SYMBOLS: Record<ActionMove, string> = {
@@ -67,6 +70,7 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
   onHowToPlay,
   onToggleMute,
   onToggleGhostPaths,
+  onToggleView3D,
 }) => {
   const [gameState, setGameState] = useState<GameState>(() => createInitialGameState(level));
   const [hintTier, setHintTier] = useState<0 | 1 | 2>(0);
@@ -259,65 +263,101 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
   const muted = !profile.settings.sfxEnabled && !profile.settings.ambientEnabled;
   const earnedStars = calculateStars(gameState.totalMoves, level);
   const hasNextLevel = level.id < LEVELS.length;
+  const energyPct = Math.max(0, Math.min(100, Math.round((remainingEnergy / level.energyLimit) * 100)));
+  const sectorMeta = SECTORS.find((s) => s.id === level.sector);
+  const stageAccent = (level.boss
+    ? level.boss.isFinalBoss
+      ? 'fuchsia'
+      : 'rose'
+    : sectorMeta?.accent ?? 'cyan') as
+    | 'cyan'
+    | 'fuchsia'
+    | 'rose'
+    | 'amber'
+    | 'emerald'
+    | 'blue'
+    | 'violet'
+    | 'orange'
+    | 'sky';
 
   return (
-    <div className="min-h-screen bg-[#070B14] text-slate-100 flex flex-col">
-      {/* Unobtrusive Top Gameplay HUD */}
-      <header className="w-full border-b border-slate-800/80 bg-[#0A101E]/95">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div className="relative min-h-screen bg-[#050811] text-slate-100 flex flex-col">
+      <CyberStage3D
+        accent={stageAccent}
+        reducedMotion={profile.settings.reducedMotion}
+        intense={Boolean(level.boss)}
+      />
+
+      {/* Sleek 3D Gamified Top Cockpit HUD */}
+      <header className="relative z-20 w-full border-b border-slate-800/80 bg-[#080E1D]/92 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           {/* Chamber identity */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={onSelectLevels}
-              className="p-2 rounded-lg border border-slate-800 bg-slate-900/70 text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors cursor-pointer shrink-0"
+              className="btn-3d-slate min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-200 cursor-pointer shrink-0"
               aria-label="Back to Level Select"
-              title="Level Selection"
+              title="Campaign Map"
             >
               <Home className="w-4 h-4" />
             </button>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs font-mono text-cyan-400">
-                <span className={level.boss ? 'text-rose-400 font-semibold' : 'text-cyan-400'}>
+              <div className="flex items-center gap-2 text-[11px] sm:text-xs font-mono text-cyan-400">
+                <span className={level.boss ? 'text-rose-400 font-bold' : 'text-cyan-400 font-semibold'}>
                   {level.boss?.isFinalBoss
-                    ? 'FINAL BOSS · 50'
+                    ? 'FINAL BOSS · 100'
                     : level.boss
                       ? `BOSS · ${String(level.id).padStart(2, '0')}`
-                      : `S${level.sector} · Chamber ${String(level.id).padStart(2, '0')}`}
+                      : `S${String(level.sector).padStart(2, '0')} · #${String(level.id).padStart(2, '0')}`}
                 </span>
                 <span aria-hidden="true" className="text-slate-600">·</span>
                 <span className="text-slate-400 truncate">{level.mechanicLabel}</span>
               </div>
-              <h1 className="font-display text-base sm:text-lg font-bold text-white truncate">
+              <h1 className="font-display text-sm sm:text-lg font-extrabold text-white truncate">
                 {level.title}
               </h1>
             </div>
           </div>
 
-          {/* Core Metrics (Clean unboxed tabular typography) */}
-          <div className="flex items-center gap-4 sm:gap-6 font-mono text-xs sm:text-sm tabular-nums">
+          {/* Core Metrics + Energy Core Gauge */}
+          <div className="flex items-center gap-3.5 sm:gap-5 font-mono text-xs sm:text-sm tabular-nums">
             <div className="flex flex-col">
-              <span className="text-[11px] font-sans text-slate-400">Moves / Par</span>
-              <span className="font-semibold text-white">
+              <span className="text-[10px] sm:text-[11px] font-sans text-slate-400">Moves / Par</span>
+              <span className="font-bold text-white">
                 {gameState.totalMoves} <span className="text-slate-500">/ {level.par3}</span>
               </span>
             </div>
 
-            <div className="flex flex-col">
-              <span className="text-[11px] font-sans text-slate-400">Energy</span>
-              <span
-                className={`font-semibold ${
-                  remainingEnergy <= 5 ? 'text-rose-400' : 'text-cyan-300'
-                }`}
-              >
-                {remainingEnergy}
-              </span>
+            <div className="flex flex-col min-w-[68px] sm:min-w-[84px]">
+              <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-sans">
+                <span className="text-slate-400">Energy</span>
+                <span
+                  className={`font-mono font-bold ${
+                    remainingEnergy <= 5 ? 'text-rose-400' : 'text-cyan-300'
+                  }`}
+                >
+                  {remainingEnergy}
+                </span>
+              </div>
+              <div className="mt-1 h-1.5 w-full rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-200 ${
+                    remainingEnergy <= 5
+                      ? 'bg-rose-500'
+                      : remainingEnergy <= Math.floor(level.energyLimit * 0.35)
+                        ? 'bg-amber-400'
+                        : 'bg-cyan-400'
+                  }`}
+                  style={{ width: `${energyPct}%` }}
+                />
+              </div>
             </div>
 
             {level.maxEchoes > 0 && (
               <div className="flex flex-col">
-                <span className="text-[11px] font-sans text-slate-400">Echoes</span>
-                <span className="font-semibold text-fuchsia-300">
+                <span className="text-[10px] sm:text-[11px] font-sans text-slate-400">Echoes</span>
+                <span className="font-bold text-fuchsia-300">
                   {echoesRemaining} <span className="text-slate-500">/ {level.maxEchoes}</span>
                 </span>
               </div>
@@ -325,8 +365,8 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
 
             {totalEnergyCells > 0 && (
               <div className="flex flex-col">
-                <span className="text-[11px] font-sans text-slate-400">Cells</span>
-                <span className="font-semibold text-amber-300">
+                <span className="text-[10px] sm:text-[11px] font-sans text-slate-400">Cells</span>
+                <span className="font-bold text-amber-300">
                   {gameState.collectedEnergy.length} <span className="text-slate-500">/ {totalEnergyCells}</span>
                 </span>
               </div>
@@ -334,60 +374,69 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
 
             {gameState.jammerTurnsLeft > 0 && (
               <div className="flex flex-col">
-                <span className="text-[11px] font-sans text-blue-300">EMP Freeze</span>
-                <span className="font-semibold text-blue-300">
-                  {gameState.jammerTurnsLeft}T
-                </span>
+                <span className="text-[10px] sm:text-[11px] font-sans text-blue-300">EMP</span>
+                <span className="font-bold text-blue-300">{gameState.jammerTurnsLeft}T</span>
               </div>
             )}
           </div>
 
-          {/* Utility Controls */}
+          {/* Utility Controls including 3D / 2D Camera Toggle */}
           <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={onToggleView3D}
+              className={`min-h-[40px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                profile.settings.view3D
+                  ? 'btn-3d-cyan'
+                  : 'btn-3d-slate text-slate-200'
+              }`}
+              title="Toggle 3D Perspective / 2D Flat View"
+              aria-pressed={profile.settings.view3D}
+            >
+              <Box className="w-4 h-4" />
+              <span>{profile.settings.view3D ? '3D' : '2D'}</span>
+            </button>
+
             <button
               type="button"
               onClick={handleUndo}
               disabled={gameState.undoStack.length === 0}
-              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700/80 bg-slate-900/75 text-xs font-medium text-slate-200 hover:border-amber-400/60 hover:text-amber-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+              className="hidden sm:inline-flex btn-3d-slate min-h-[40px] items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-amber-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
               title="Time Rewind / Undo (Z)"
             >
               <Undo2 className="w-4 h-4" />
-              <span className="hidden sm:inline">Undo</span>
+              <span>Undo</span>
             </button>
 
             <button
               type="button"
               onClick={handleRestart}
-              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700/80 bg-slate-900/75 text-xs font-medium text-slate-200 hover:border-cyan-400/60 hover:text-cyan-200 transition-colors cursor-pointer whitespace-nowrap"
+              className="hidden sm:inline-flex btn-3d-slate min-h-[40px] items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-200 cursor-pointer whitespace-nowrap"
               title="Restart Chamber (R)"
             >
               <RotateCcw className="w-4 h-4" />
-              <span className="hidden sm:inline">Restart</span>
+              <span>Restart</span>
             </button>
 
             <button
               type="button"
               onClick={handleStartGhostReplay}
-              className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                ghostReplayStep !== null
-                  ? 'border-fuchsia-400 bg-fuchsia-500/20 text-fuchsia-200'
-                  : 'border-slate-700/80 bg-slate-900/75 text-slate-200 hover:border-fuchsia-400/60 hover:text-fuchsia-200'
+              className={`btn-3d-slate min-h-[40px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium cursor-pointer whitespace-nowrap ${
+                ghostReplayStep !== null ? 'border-fuchsia-400 text-fuchsia-200' : 'text-slate-200'
               }`}
               title="Play Ghost Replay of Echo Paths"
             >
               <Eye className="w-4 h-4" />
               <span className="hidden md:inline">
-                {ghostReplayStep !== null ? 'Stop Replay' : 'Ghost Replay'}
+                {ghostReplayStep !== null ? 'Stop' : 'Replay'}
               </span>
             </button>
 
             <button
               type="button"
               onClick={handleRevealHint}
-              className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                hintTier > 0
-                  ? 'border-amber-400/70 bg-amber-500/15 text-amber-200'
-                  : 'border-slate-700/80 bg-slate-900/75 text-slate-200 hover:border-amber-400/60 hover:text-amber-200'
+              className={`btn-3d-slate min-h-[40px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium cursor-pointer whitespace-nowrap ${
+                hintTier > 0 ? 'border-amber-400 text-amber-200' : 'text-slate-200'
               }`}
               title="Toggle Hint"
             >
@@ -398,7 +447,7 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
             <button
               type="button"
               onClick={onToggleMute}
-              className="min-h-[40px] p-2 rounded-lg border border-slate-700/80 bg-slate-900/75 text-slate-300 hover:border-cyan-400/60 hover:text-cyan-200 transition-colors cursor-pointer"
+              className="btn-3d-slate min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-200 cursor-pointer"
               aria-label={muted ? 'Unmute audio' : 'Mute audio'}
               title={muted ? 'Unmute Audio' : 'Mute Audio'}
             >
@@ -408,7 +457,7 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
             <button
               type="button"
               onClick={handleTogglePause}
-              className="min-h-[40px] p-2 rounded-lg border border-slate-700/80 bg-slate-900/75 text-slate-200 hover:border-slate-500 transition-colors cursor-pointer"
+              className="btn-3d-slate min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-200 cursor-pointer"
               aria-label="Pause Game"
               title="Pause (Esc)"
             >
@@ -418,17 +467,17 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
         </div>
       </header>
 
-      {/* Main Workspace: Puzzle Arena + Tactical Side/Bottom Dock */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left/Center: Focal SVG Arena */}
+      {/* Main Workspace: 3D Holographic Arena + Laptop Console Dock / Mobile 3D Gamepad */}
+      <main className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left/Center: Focal 3D Holographic Arena */}
         <div className="lg:col-span-8 flex flex-col gap-3">
           {/* Concise Chamber Briefing */}
           <div className="flex items-start justify-between gap-4 px-1">
-            <p className="text-sm text-slate-300 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               {level.briefing}
             </p>
-            <span className="shrink-0 font-mono text-xs tabular-nums text-slate-500">
-              Loop {gameState.loopCount} · Turn {gameState.turn}
+            <span className="shrink-0 font-mono text-xs tabular-nums text-cyan-300/80">
+              Loop {gameState.loopCount} · T{gameState.turn}
             </span>
           </div>
 
@@ -438,10 +487,11 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
             showGhostPaths={profile.settings.showGhostPaths}
             ghostReplayStep={ghostReplayStep}
             reducedMotion={profile.settings.reducedMotion}
+            view3D={profile.settings.view3D}
             onMoveInput={handleMove}
           />
 
-          {/* Ergonomic Two-Thumb Mobile Gamepad (immediately reachable under the arena!) */}
+          {/* Ergonomic 3D Two-Thumb Mobile Gamepad */}
           <MobileTouchPad
             disabled={gameState.status !== 'PLAYING'}
             canEchoShift={canEchoShift}
@@ -490,15 +540,15 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
           )}
         </div>
 
-        {/* Right/Bottom: Echo Shift Control Panel & Touch D-Pad */}
+        {/* Right/Bottom: 3D Console Deck & Laptop Arcade Pad */}
         <aside className="lg:col-span-4 flex flex-col gap-4">
           {/* Echo Shift Action Card */}
-          <div className="rounded-xl border border-slate-800 bg-[#0D1426] p-5 space-y-4">
+          <div className="panel-3d rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-base font-bold text-white">
-                Time-Loop Controls
+                Time-Loop Console
               </h2>
-              <span className="font-mono text-xs tabular-nums text-slate-400">
+              <span className="font-mono text-xs tabular-nums text-cyan-300/90">
                 {level.maxEchoes > 0
                   ? `${echoesRemaining} shift${echoesRemaining === 1 ? '' : 's'} left`
                   : 'Training Chamber'}
@@ -510,10 +560,10 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
                 type="button"
                 onClick={handleEchoShift}
                 disabled={!canEchoShift}
-                className={`w-full min-h-[52px] inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl font-semibold text-sm transition-all whitespace-nowrap ${
+                className={`w-full min-h-[54px] inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-2xl font-display font-extrabold text-sm whitespace-nowrap ${
                   canEchoShift
-                    ? 'bg-fuchsia-500 text-slate-950 shadow-[0_0_24px_rgba(217,70,239,0.4)] hover:bg-fuchsia-400 active:scale-[0.99] cursor-pointer'
-                    : 'bg-slate-800/80 text-slate-500 border border-slate-700/60 cursor-not-allowed'
+                    ? 'btn-3d-fuchsia cursor-pointer'
+                    : 'bg-slate-900/90 text-slate-500 border border-slate-800 cursor-not-allowed'
                 }`}
               >
                 <Copy className="w-4 h-4" />
@@ -537,9 +587,9 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
                   {gameState.currentRecording.length} moves
                 </span>
               </div>
-              <div className="min-h-[34px] rounded-lg bg-[#070B14] border border-slate-800/90 px-3 py-1.5 flex items-center flex-wrap gap-1.5 font-mono text-xs text-cyan-300">
+              <div className="min-h-[36px] rounded-xl bg-[#050914] border border-slate-800/90 shadow-[inset_0_2px_6px_rgba(0,0,0,0.7)] px-3 py-1.5 flex items-center flex-wrap gap-1.5 font-mono text-xs text-cyan-300">
                 {gameState.currentRecording.length === 0 ? (
-                  <span className="text-slate-600 font-sans">Move to record steps...</span>
+                  <span className="text-slate-500 font-sans">Move to record steps...</span>
                 ) : (
                   gameState.currentRecording.slice(-18).map((m, idx) => (
                     <span
@@ -572,7 +622,7 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
                     return (
                       <div
                         key={echo.id}
-                        className="rounded-lg bg-[#070B14] border border-slate-800 px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                        className="rounded-xl bg-[#050914] border border-slate-800 px-3 py-2 flex items-center justify-between gap-2 text-xs"
                       >
                         <span className="font-mono font-semibold text-fuchsia-300">
                           Echo E{echo.loopNumber}
@@ -591,73 +641,75 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
             )}
           </div>
 
-          {/* Desktop On-Screen Directional Pad (mobile uses the dedicated MobileTouchPad above) */}
-          <div className="hidden lg:block rounded-xl border border-slate-800 bg-[#0D1426] p-5">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-medium text-slate-400">
-                Directional Pad
+          {/* Laptop 3D Tactile Arcade D-Pad */}
+          <div className="hidden lg:block panel-3d rounded-2xl p-5">
+            <div className="flex items-center justify-between mb-3.5">
+              <span className="text-xs font-semibold text-slate-300">
+                Arcade Control Deck
               </span>
-              <span className="font-mono text-[11px] text-slate-500">
+              <span className="font-mono text-[11px] text-slate-400">
                 WASD · Arrows · E Wait
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 max-w-[228px] mx-auto">
-              <div />
-              <button
-                type="button"
-                onClick={() => handleMove('up')}
-                disabled={gameState.status !== 'PLAYING'}
-                className="min-h-[54px] rounded-xl border border-slate-700/90 bg-slate-900/90 flex items-center justify-center text-slate-100 hover:border-cyan-400/70 hover:bg-slate-800 active:scale-95 transition-all cursor-pointer disabled:opacity-40"
-                aria-label="Move Up"
-              >
-                <ArrowUp className="w-5 h-5" />
-              </button>
-              <div />
+            <div className="p-2.5 rounded-2xl bg-[#050914] border border-slate-800/90 shadow-[inset_0_3px_10px_rgba(0,0,0,0.85)] max-w-[238px] mx-auto">
+              <div className="grid grid-cols-3 gap-2">
+                <div />
+                <button
+                  type="button"
+                  onClick={() => handleMove('up')}
+                  disabled={gameState.status !== 'PLAYING'}
+                  className="btn-3d-slate min-h-[54px] rounded-xl flex items-center justify-center text-slate-100 cursor-pointer disabled:opacity-40"
+                  aria-label="Move Up"
+                >
+                  <ArrowUp className="w-5 h-5" />
+                </button>
+                <div />
 
-              <button
-                type="button"
-                onClick={() => handleMove('left')}
-                disabled={gameState.status !== 'PLAYING'}
-                className="min-h-[54px] rounded-xl border border-slate-700/90 bg-slate-900/90 flex items-center justify-center text-slate-100 hover:border-cyan-400/70 hover:bg-slate-800 active:scale-95 transition-all cursor-pointer disabled:opacity-40"
-                aria-label="Move Left"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => handleMove('left')}
+                  disabled={gameState.status !== 'PLAYING'}
+                  className="btn-3d-slate min-h-[54px] rounded-xl flex items-center justify-center text-slate-100 cursor-pointer disabled:opacity-40"
+                  aria-label="Move Left"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
 
-              <button
-                type="button"
-                onClick={() => handleMove('wait')}
-                disabled={gameState.status !== 'PLAYING'}
-                className="min-h-[54px] rounded-xl border border-slate-700/80 bg-slate-950/90 flex flex-col items-center justify-center text-[11px] font-mono text-slate-300 hover:border-fuchsia-400/60 hover:text-fuchsia-200 active:scale-95 transition-all cursor-pointer disabled:opacity-40"
-                aria-label="Wait one turn"
-                title="Hold position for 1 turn (E)"
-              >
-                <Clock className="w-4 h-4 mb-0.5" />
-                <span>WAIT</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => handleMove('wait')}
+                  disabled={gameState.status !== 'PLAYING'}
+                  className="btn-3d-slate min-h-[54px] rounded-xl flex flex-col items-center justify-center text-[11px] font-mono text-cyan-200 cursor-pointer disabled:opacity-40"
+                  aria-label="Wait one turn"
+                  title="Hold position for 1 turn (E)"
+                >
+                  <Clock className="w-4 h-4 mb-0.5 text-cyan-300" />
+                  <span>WAIT</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => handleMove('right')}
-                disabled={gameState.status !== 'PLAYING'}
-                className="min-h-[54px] rounded-xl border border-slate-700/90 bg-slate-900/90 flex items-center justify-center text-slate-100 hover:border-cyan-400/70 hover:bg-slate-800 active:scale-95 transition-all cursor-pointer disabled:opacity-40"
-                aria-label="Move Right"
-              >
-                <ArrowRight className="w-5 h-5" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => handleMove('right')}
+                  disabled={gameState.status !== 'PLAYING'}
+                  className="btn-3d-slate min-h-[54px] rounded-xl flex items-center justify-center text-slate-100 cursor-pointer disabled:opacity-40"
+                  aria-label="Move Right"
+                >
+                  <ArrowRight className="w-5 h-5" />
+                </button>
 
-              <div />
-              <button
-                type="button"
-                onClick={() => handleMove('down')}
-                disabled={gameState.status !== 'PLAYING'}
-                className="min-h-[54px] rounded-xl border border-slate-700/90 bg-slate-900/90 flex items-center justify-center text-slate-100 hover:border-cyan-400/70 hover:bg-slate-800 active:scale-95 transition-all cursor-pointer disabled:opacity-40"
-                aria-label="Move Down"
-              >
-                <ArrowDown className="w-5 h-5" />
-              </button>
-              <div />
+                <div />
+                <button
+                  type="button"
+                  onClick={() => handleMove('down')}
+                  disabled={gameState.status !== 'PLAYING'}
+                  className="btn-3d-slate min-h-[54px] rounded-xl flex items-center justify-center text-slate-100 cursor-pointer disabled:opacity-40"
+                  aria-label="Move Down"
+                >
+                  <ArrowDown className="w-5 h-5" />
+                </button>
+                <div />
+              </div>
             </div>
           </div>
         </aside>
@@ -666,14 +718,14 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
       {/* PAUSE MODAL */}
       {gameState.status === 'PAUSED' && (
         <div
-          className="fixed inset-0 z-50 bg-[#04070E]/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#04070E]/82 backdrop-blur-sm flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Game Paused"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-slate-700/80 bg-[#0D1426] p-6 shadow-2xl space-y-5">
+          <div className="panel-3d w-full max-w-sm rounded-2xl p-6 space-y-5">
             <div className="text-center">
-              <h2 className="font-display text-2xl font-bold text-white">Paused</h2>
+              <h2 className="font-display text-2xl font-extrabold text-white">Paused</h2>
               <p className="mt-1 text-sm text-slate-400">
                 Chamber {String(level.id).padStart(2, '0')} · {level.title}
               </p>
@@ -683,7 +735,7 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
               <button
                 type="button"
                 onClick={handleTogglePause}
-                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-500 text-slate-950 font-semibold text-sm hover:bg-cyan-400 cursor-pointer"
+                className="btn-3d-cyan w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl font-display font-bold text-sm cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-slate-950" />
                 <span>Resume Game</span>
@@ -691,7 +743,7 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
               <button
                 type="button"
                 onClick={handleRestart}
-                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 text-sm font-medium text-slate-200 hover:border-cyan-400/60 cursor-pointer"
+                className="btn-3d-slate w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl text-sm font-medium text-slate-200 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Restart Chamber</span>
@@ -699,7 +751,7 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
               <button
                 type="button"
                 onClick={onHowToPlay}
-                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 text-sm font-medium text-slate-200 hover:border-fuchsia-400/60 cursor-pointer"
+                className="btn-3d-slate w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl text-sm font-medium text-slate-200 cursor-pointer"
               >
                 <HelpCircle className="w-4 h-4" />
                 <span>How to Play</span>
@@ -707,14 +759,14 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
               <button
                 type="button"
                 onClick={onSelectLevels}
-                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 text-sm font-medium text-slate-300 hover:text-white cursor-pointer"
+                className="btn-3d-slate w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl text-sm font-medium text-slate-300 cursor-pointer"
               >
-                <span>Level Selection</span>
+                <span>100-Level Campaign</span>
               </button>
               <button
                 type="button"
                 onClick={onMainMenu}
-                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 text-sm font-medium text-slate-400 hover:text-white cursor-pointer"
+                className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 text-sm font-medium text-slate-400 hover:text-white cursor-pointer"
               >
                 <span>Exit to Main Menu</span>
               </button>
@@ -731,25 +783,25 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
           aria-modal="true"
           aria-label="Level Completed"
         >
-          <div className="w-full max-w-md rounded-2xl border border-emerald-400/50 bg-[#0D1628] p-7 shadow-[0_0_60px_rgba(16,185,129,0.2)] text-center space-y-6">
+          <div className="panel-3d w-full max-w-md rounded-2xl border border-emerald-400/50 p-7 shadow-[0_14px_0_#062620,0_0_65px_rgba(16,185,129,0.28)] text-center space-y-6">
             <div>
               <p
-                className={`text-xs font-mono font-semibold tracking-wider ${
+                className={`text-xs font-mono font-bold tracking-wider ${
                   level.boss?.isFinalBoss ? 'text-fuchsia-300' : 'text-emerald-400'
                 }`}
               >
                 {level.boss?.isFinalBoss
-                  ? 'FINAL BOSS DEFEATED · TIME LOOP BROKEN'
+                  ? 'FINAL BOSS DEFEATED · INFINITY UNBOUND'
                   : level.boss
                     ? 'SECTOR BOSS SHATTERED'
-                    : 'LEVEL COMPLETED'}
+                    : 'CHAMBER COMPLETED'}
               </p>
               <h2 className="mt-1 font-display text-3xl font-extrabold text-white">
                 {level.title}
               </h2>
-              <p className="mt-1 text-sm text-slate-400">
+              <p className="mt-1 text-sm text-slate-300">
                 {level.boss?.isFinalBoss
-                  ? 'All 50 Chambers conquered. You escaped the Omega Singularity!'
+                  ? 'All 100 Chambers conquered. You shattered INFINITY PRIME!'
                   : `Chamber ${String(level.id).padStart(2, '0')} stabilized`}
               </p>
             </div>
@@ -769,7 +821,7 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
             </div>
 
             {/* Moves & Par Breakdown */}
-            <div className="grid grid-cols-3 gap-3 rounded-xl bg-[#070B14] border border-slate-800 p-4 font-mono tabular-nums">
+            <div className="grid grid-cols-3 gap-3 rounded-xl bg-[#050914] border border-slate-800 p-4 font-mono tabular-nums">
               <div>
                 <p className="text-[11px] font-sans text-slate-400">Moves</p>
                 <p className="mt-0.5 text-lg font-bold text-white">{gameState.totalMoves}</p>
@@ -808,7 +860,7 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
               <button
                 type="button"
                 onClick={handleRestart}
-                className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-sm font-medium text-slate-200 hover:border-cyan-400/60 cursor-pointer whitespace-nowrap"
+                className="btn-3d-slate flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Replay</span>
@@ -818,7 +870,7 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
                 <button
                   type="button"
                   onClick={onNextLevel}
-                  className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-sm hover:bg-emerald-400 shadow-[0_0_24px_rgba(16,185,129,0.35)] cursor-pointer whitespace-nowrap"
+                  className="btn-3d-emerald flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-display font-extrabold text-sm cursor-pointer whitespace-nowrap"
                 >
                   <span>Next Level</span>
                   <ArrowRight className="w-4 h-4" />
@@ -827,10 +879,10 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
                 <button
                   type="button"
                   onClick={onSelectLevels}
-                  className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-cyan-500 text-slate-950 font-semibold text-sm hover:bg-cyan-400 cursor-pointer whitespace-nowrap"
+                  className="btn-3d-cyan flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-display font-extrabold text-sm cursor-pointer whitespace-nowrap"
                 >
                   <Zap className="w-4 h-4" />
-                  <span>All Chambers Cleared</span>
+                  <span>All 100 Cleared</span>
                 </button>
               )}
             </div>
@@ -846,13 +898,13 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
           aria-modal="true"
           aria-label="Timeline Disrupted"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-rose-500/50 bg-[#120D1A] p-6 shadow-[0_0_50px_rgba(244,63,94,0.2)] text-center space-y-5">
+          <div className="panel-3d w-full max-w-sm rounded-2xl border border-rose-500/55 p-6 shadow-[0_12px_0_#2c0a18,0_0_55px_rgba(244,63,94,0.28)] text-center space-y-5">
             <div className="w-12 h-12 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-400 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
 
             <div>
-              <h2 className="font-display text-2xl font-bold text-white">
+              <h2 className="font-display text-2xl font-extrabold text-white">
                 Timeline Disrupted
               </h2>
               <p className="mt-1.5 text-sm text-rose-200/90">
@@ -865,16 +917,16 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
                 <button
                   type="button"
                   onClick={handleUndo}
-                  className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 text-slate-950 font-semibold text-sm hover:bg-amber-300 cursor-pointer"
+                  className="btn-3d-amber w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl font-display font-bold text-sm cursor-pointer"
                 >
                   <Undo2 className="w-4 h-4" />
-                  <span>Time Rewind (Undo Last Move)</span>
+                  <span>Time Rewind (Undo)</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={handleRestart}
-                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-rose-500 text-white font-semibold text-sm hover:bg-rose-400 cursor-pointer"
+                className="btn-3d-rose w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl font-display font-bold text-sm cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Restart Chamber</span>
@@ -882,9 +934,9 @@ export const GameplayView: React.FC<GameplayViewProps> = ({
               <button
                 type="button"
                 onClick={onSelectLevels}
-                className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 text-sm font-medium text-slate-300 hover:text-white cursor-pointer"
+                className="btn-3d-slate w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl text-sm font-medium text-slate-300 cursor-pointer"
               >
-                <span>Level Selection</span>
+                <span>Campaign Map</span>
               </button>
             </div>
           </div>

@@ -3,7 +3,7 @@ import { AchievementDef, AchievementId, GameSettings, GameState, LevelDef, Playe
 const STORAGE_KEY = 'echo_shift_profile_v2';
 const LEGACY_KEY = 'echo_shift_profile_v1';
 
-export const TOTAL_LEVELS = 50;
+export const TOTAL_LEVELS = 100;
 
 export const ACHIEVEMENTS: AchievementDef[] = [
   {
@@ -16,7 +16,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     id: 'boss_slayer',
     title: 'Gatekeeper Down',
     description: 'Overload every Core Node and shatter your first Sector Boss.',
-    criteria: 'Defeat any Sector Boss (10, 20, 30, 40, or 50)',
+    criteria: 'Defeat any Sector Boss (10–100)',
   },
   {
     id: 'laser_shield',
@@ -50,9 +50,21 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: 'omega_victor',
-    title: 'Architect Unbound',
-    description: 'Shatter OMEGA-ZERO on Chamber 50 and break the Time Loop forever.',
-    criteria: 'Defeat the Final Boss on Chamber 50',
+    title: 'Omega Breaker',
+    description: 'Shatter OMEGA-ZERO on Chamber 50 to breach the outer singularity.',
+    criteria: 'Defeat the Sector 5 Boss on Chamber 50',
+  },
+  {
+    id: 'century_strategist',
+    title: 'Century Grandmaster',
+    description: 'Achieve 3-star par efficiency on at least 30 distinct chambers.',
+    criteria: 'Earn 3 stars on 30+ chambers',
+  },
+  {
+    id: 'infinity_sovereign',
+    title: 'Infinity Unbound',
+    description: 'Shatter INFINITY PRIME on Chamber 100 and transcend the Time Loop forever.',
+    criteria: 'Defeat the Final Boss on Chamber 100',
   },
 ];
 
@@ -62,6 +74,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   reducedMotion: false,
   showGhostPaths: true,
   unlockAllLevels: false,
+  view3D: true,
 };
 
 export function createDefaultProfile(): PlayerProfile {
@@ -104,6 +117,29 @@ export function saveProfile(profile: PlayerProfile): void {
   }
 }
 
+export function getPlayerRank(completedCount: number, totalStars: number): {
+  title: string;
+  tier: number;
+  nextMilestone: number;
+} {
+  if (completedCount >= 100 || totalStars >= 260) {
+    return { title: 'Infinity Architect', tier: 6, nextMilestone: 100 };
+  }
+  if (completedCount >= 75 || totalStars >= 190) {
+    return { title: 'Apex Chrono-Lord', tier: 5, nextMilestone: 100 };
+  }
+  if (completedCount >= 50 || totalStars >= 120) {
+    return { title: 'Omega Commander', tier: 4, nextMilestone: 75 };
+  }
+  if (completedCount >= 25 || totalStars >= 60) {
+    return { title: 'Phase Tactician', tier: 3, nextMilestone: 50 };
+  }
+  if (completedCount >= 10 || totalStars >= 20) {
+    return { title: 'Loop Runner', tier: 2, nextMilestone: 25 };
+  }
+  return { title: 'Grid Initiate', tier: 1, nextMilestone: 10 };
+}
+
 export function recordLevelCompletion(
   profile: PlayerProfile,
   level: LevelDef,
@@ -142,8 +178,11 @@ export function recordLevelCompletion(
   }
   if (level.boss && gameState.bossState?.defeated) {
     grant('boss_slayer');
-    if (level.boss.isFinalBoss || level.id === 50) {
+    if (level.id === 50) {
       grant('omega_victor');
+    }
+    if (level.boss.isFinalBoss || level.id === 100) {
+      grant('infinity_sovereign');
     }
   }
   if (gameState.blockedLaserWithEcho) {
@@ -161,6 +200,9 @@ export function recordLevelCompletion(
   const threeStarCount = Object.values(nextLevels).filter((r) => r.stars >= 3).length;
   if (threeStarCount >= 10) {
     grant('time_strategist');
+  }
+  if (threeStarCount >= 30) {
+    grant('century_strategist');
   }
 
   const nextProfile: PlayerProfile = {

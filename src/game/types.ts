@@ -249,7 +249,9 @@ export type AchievementId =
   | 'time_strategist'
   | 'boss_slayer'
   | 'laser_shield'
-  | 'omega_victor';
+  | 'omega_victor'
+  | 'century_strategist'
+  | 'infinity_sovereign';
 
 export interface AchievementDef {
   id: AchievementId;
@@ -264,6 +266,7 @@ export interface GameSettings {
   reducedMotion: boolean;
   showGhostPaths: boolean;
   unlockAllLevels: boolean;
+  view3D: boolean;
 }
 
 export interface PlayerProfile {

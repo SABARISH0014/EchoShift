@@ -76,6 +76,11 @@ export default function App() {
     updateSettings({ showGhostPaths: !profileRef.current.settings.showGhostPaths });
   }, [updateSettings]);
 
+  const handleToggleView3D = useCallback(() => {
+    audioEngine.playUiClick();
+    updateSettings({ view3D: !profileRef.current.settings.view3D });
+  }, [updateSettings]);
+
   const handleResetProgress = useCallback(() => {
     const fresh = createDefaultProfile();
     saveProfile(fresh);
@@ -167,6 +172,7 @@ export default function App() {
               }}
               onToggleMute={handleToggleMute}
               onToggleGhostPaths={handleToggleGhostPaths}
+              onToggleView3D={handleToggleView3D}
             />
           </div>
           {inGameHelpOpen && (

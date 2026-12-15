@@ -32,9 +32,44 @@ export const SECTORS: SectorInfo[] = [
   {
     id: 5,
     name: 'Omega Singularity',
-    subtitle: 'Master gauntlet & Final Boss OMEGA-ZERO',
+    subtitle: 'Mid-campaign gauntlet & OMEGA-ZERO Sector Boss',
     accent: 'fuchsia',
     levelRange: [41, 50],
+  },
+  {
+    id: 6,
+    name: 'Prism Relay',
+    subtitle: 'Portal-boost slingshots, twin-laser shields & Prism Warden Boss',
+    accent: 'emerald',
+    levelRange: [51, 60],
+  },
+  {
+    id: 7,
+    name: 'Null Horizon',
+    subtitle: 'Phase-bridge vaults, EMP timing chains & Null Sentinel Boss',
+    accent: 'violet',
+    levelRange: [61, 70],
+  },
+  {
+    id: 8,
+    name: 'Flux Citadel',
+    subtitle: 'High-speed timed blitzes, tri-locks & Flux Leviathan Boss',
+    accent: 'orange',
+    levelRange: [71, 80],
+  },
+  {
+    id: 9,
+    name: 'Aether Core',
+    subtitle: '3-Echo precision sync, tight energy & Aether Archon Boss',
+    accent: 'sky',
+    levelRange: [81, 90],
+  },
+  {
+    id: 10,
+    name: 'Infinity Apex',
+    subtitle: 'Grandmaster gauntlet & Final Boss INFINITY PRIME',
+    accent: 'fuchsia',
+    levelRange: [91, 100],
   },
 ];
 

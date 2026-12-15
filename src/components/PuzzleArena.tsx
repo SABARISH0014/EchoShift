@@ -21,6 +21,7 @@ interface PuzzleArenaProps {
   showGhostPaths: boolean;
   ghostReplayStep: number | null;
   reducedMotion: boolean;
+  view3D?: boolean;
   onMoveInput?: (move: ActionMove) => void;
 }
 
@@ -39,16 +40,41 @@ export const PuzzleArena: React.FC<PuzzleArenaProps> = ({
   showGhostPaths,
   ghostReplayStep,
   reducedMotion,
+  view3D = true,
   onMoveInput,
 }) => {
   const [bumpAnim, setBumpAnim] = useState(false);
   const [bursts, setBursts] = useState<ActiveBurst[]>([]);
+  const [hoverTilt, setHoverTilt] = useState({ rx: 0, ry: 0 });
   const svgRef = useRef<SVGSVGElement | null>(null);
   const pointerStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const hadSwipeInGestureRef = useRef(false);
 
   const svgWidth = level.width * CELL;
   const svgHeight = level.height * CELL;
+
+  const clientToGrid = (clientX: number, clientY: number): Pos | null => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    // Use inverse screen CTM so tap coordinates stay 100% pixel-accurate even under 3D CSS perspective tilt!
+    const ctm = svg.getScreenCTM();
+    if (ctm) {
+      const pt = svg.createSVGPoint();
+      pt.x = clientX;
+      pt.y = clientY;
+      const local = pt.matrixTransform(ctm.inverse());
+      return {
+        x: Math.floor(local.x / CELL),
+        y: Math.floor(local.y / CELL),
+      };
+    }
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    return {
+      x: Math.floor(((clientX - rect.left) / rect.width) * level.width),
+      y: Math.floor(((clientY - rect.top) / rect.height) * level.height),
+    };
+  };
 
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!onMoveInput || gameState.status !== 'PLAYING') return;
@@ -57,6 +83,16 @@ export const PuzzleArena: React.FC<PuzzleArenaProps> = ({
   };
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    // Subtle laptop mouse 3D tilt parallax when hovering
+    if (view3D && !reducedMotion && e.pointerType === 'mouse' && svgRef.current && !pointerStartRef.current) {
+      const rect = svgRef.current.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        setHoverTilt({ rx: -ny * 4.5, ry: nx * 5.5 });
+      }
+    }
+
     if (!onMoveInput || gameState.status !== 'PLAYING') return;
     const start = pointerStartRef.current;
     if (!start || start.pointerId !== e.pointerId) return;
@@ -87,13 +123,11 @@ export const PuzzleArena: React.FC<PuzzleArenaProps> = ({
 
     // Clean tap: move toward tapped adjacent tile, or wait when tapping the robot
     const dist = Math.hypot(e.clientX - start.x, e.clientY - start.y);
-    if (dist < 14 && svgRef.current) {
-      const rect = svgRef.current.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const gridX = Math.floor(((e.clientX - rect.left) / rect.width) * level.width);
-      const gridY = Math.floor(((e.clientY - rect.top) / rect.height) * level.height);
-      const dx = gridX - gameState.playerPos.x;
-      const dy = gridY - gameState.playerPos.y;
+    if (dist < 14) {
+      const grid = clientToGrid(e.clientX, e.clientY);
+      if (!grid) return;
+      const dx = grid.x - gameState.playerPos.x;
+      const dy = grid.y - gameState.playerPos.y;
       if (dx === 0 && dy === 0) {
         onMoveInput('wait');
       } else if (Math.abs(dx) + Math.abs(dy) === 1) {
@@ -271,34 +305,70 @@ export const PuzzleArena: React.FC<PuzzleArenaProps> = ({
         </div>
       )}
 
-      {/* Luminous SVG Puzzle Grid */}
-      <div
-        className={`relative w-full max-w-full flex items-center justify-center rounded-2xl border bg-[#0A101E] p-2 sm:p-3 shadow-[0_24px_80px_rgba(2,6,23,0.85)] ${
-          boss && !bossState?.defeated
-            ? boss.isFinalBoss
-              ? 'border-fuchsia-500/45'
-              : 'border-rose-500/40'
-            : 'border-slate-700/60'
-        }`}
-        style={{
-          aspectRatio: `${svgWidth} / ${svgHeight}`,
-          maxHeight: 'min(62vh, 560px)',
-        }}
-      >
-        <svg
-          ref={svgRef}
-          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={() => {
-            pointerStartRef.current = null;
-            hadSwipeInGestureRef.current = false;
+      {/* Luminous 3D Holographic Deck Stage */}
+      <div className="stage-3d-perspective relative w-full flex flex-col items-center justify-center py-1 sm:py-2">
+        {/* Ambient Holographic Deck Floor Reflection Glow */}
+        {view3D && (
+          <div
+            className="pointer-events-none absolute -bottom-2 w-[88%] h-10 rounded-full blur-2xl opacity-55"
+            style={{
+              background:
+                boss && !bossState?.defeated
+                  ? boss.isFinalBoss
+                    ? 'radial-gradient(ellipse at center, rgba(217,70,239,0.7), transparent 72%)'
+                    : 'radial-gradient(ellipse at center, rgba(244,63,94,0.65), transparent 72%)'
+                  : 'radial-gradient(ellipse at center, rgba(6,182,212,0.55), transparent 72%)',
+            }}
+          />
+        )}
+
+        <div
+          className={`relative w-full max-w-full flex flex-col items-center justify-center rounded-2xl border bg-gradient-to-b from-[#0E182E] via-[#0A1121] to-[#070C18] p-2 sm:p-3 transition-transform duration-200 ease-out ${
+            boss && !bossState?.defeated
+              ? boss.isFinalBoss
+                ? 'border-fuchsia-400/60 shadow-[0_14px_0_#2b0d42,0_28px_70px_rgba(217,70,239,0.32)]'
+                : 'border-rose-400/55 shadow-[0_14px_0_#3a0e21,0_28px_70px_rgba(244,63,94,0.28)]'
+              : view3D
+                ? 'border-cyan-400/45 shadow-[0_13px_0_#0b162d,0_28px_75px_rgba(2,6,23,0.92),inset_0_1px_0_rgba(103,232,249,0.35)]'
+                : 'border-slate-700/60 shadow-[0_24px_80px_rgba(2,6,23,0.85)]'
+          }`}
+          style={{
+            aspectRatio: `${svgWidth} / ${svgHeight}`,
+            maxHeight: view3D ? 'min(58vh, 540px)' : 'min(62vh, 560px)',
+            transform: view3D
+              ? `rotateX(${16 + hoverTilt.rx}deg) rotateY(${hoverTilt.ry}deg)`
+              : 'none',
+            transformStyle: 'preserve-3d',
           }}
-          className="w-full h-full block overflow-visible touch-none cursor-pointer"
-          role="img"
-          aria-label={`Chamber ${level.id}: ${level.title} puzzle grid`}
+          onPointerLeave={() => setHoverTilt({ rx: 0, ry: 0 })}
         >
+          {/* Specular Top Rim Light Strip */}
+          {view3D && (
+            <div
+              className="pointer-events-none absolute top-0 inset-x-8 h-[1.5px] opacity-80"
+              style={{
+                background:
+                  boss && !bossState?.defeated
+                    ? 'linear-gradient(90deg, transparent, #FB7185, #F0ABFC, transparent)'
+                    : 'linear-gradient(90deg, transparent, #67E8F9, #E879F9, transparent)',
+              }}
+            />
+          )}
+
+          <svg
+            ref={svgRef}
+            viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={() => {
+              pointerStartRef.current = null;
+              hadSwipeInGestureRef.current = false;
+            }}
+            className="w-full h-full block overflow-visible touch-none cursor-pointer"
+            role="img"
+            aria-label={`Chamber ${level.id}: ${level.title} puzzle grid`}
+          >
           <defs>
             <pattern id="floor-subgrid" width={CELL} height={CELL} patternUnits="userSpaceOnUse">
               <rect width={CELL} height={CELL} fill="#0B1221" />
@@ -378,6 +448,65 @@ export const PuzzleArena: React.FC<PuzzleArenaProps> = ({
               const key = `${x},${y}`;
 
               if (tile.kind === 'wall') {
+                if (view3D) {
+                  return (
+                    <g key={key}>
+                      {/* Ground cast ambient shadow */}
+                      <rect
+                        x={px + 3}
+                        y={py + 9}
+                        width={CELL - 4}
+                        height={CELL - 4}
+                        rx={7}
+                        fill="rgba(2, 6, 23, 0.72)"
+                      />
+                      {/* Extruded 3D South Wall Front Face */}
+                      <rect
+                        x={px + 2}
+                        y={py + 4}
+                        width={CELL - 4}
+                        height={CELL - 4}
+                        rx={7}
+                        fill="#0C1426"
+                        stroke="#1E2F50"
+                        strokeWidth={1.2}
+                      />
+                      {/* Elevated 3D Top Block Cap */}
+                      <rect
+                        x={px + 2}
+                        y={py - 4}
+                        width={CELL - 4}
+                        height={CELL - 6}
+                        rx={7}
+                        fill="#1A2946"
+                        stroke="#334E7B"
+                        strokeWidth={1.5}
+                      />
+                      {/* Top Bevel Specular Highlight */}
+                      <line
+                        x1={px + 8}
+                        y1={py - 2.5}
+                        x2={px + CELL - 8}
+                        y2={py - 2.5}
+                        stroke="#67E8F9"
+                        strokeOpacity={0.28}
+                        strokeWidth={1.4}
+                        strokeLinecap="round"
+                      />
+                      {/* Inner Recessed Tech Core */}
+                      <rect
+                        x={px + 10}
+                        y={py + 4}
+                        width={CELL - 20}
+                        height={CELL - 22}
+                        rx={4}
+                        fill="#101B31"
+                        stroke="#263B63"
+                        strokeWidth={1}
+                      />
+                    </g>
+                  );
+                }
                 return (
                   <g key={key}>
                     <rect
@@ -1213,12 +1342,17 @@ export const PuzzleArena: React.FC<PuzzleArenaProps> = ({
                 transition: transitionStyle,
               }}
             >
-              <SentinelDroneSprite
-                nextDx={drone.nextPos.x - drone.pos.x}
-                nextDy={drone.nextPos.y - drone.pos.y}
-                jammed={gameState.jammerTurnsLeft > 0}
-                size={CELL}
-              />
+              {view3D && (
+                <ellipse cx={CELL / 2} cy={CELL - 8} rx={16} ry={6} fill="rgba(2, 6, 23, 0.65)" />
+              )}
+              <g transform={view3D ? 'translate(0, -6)' : undefined}>
+                <SentinelDroneSprite
+                  nextDx={drone.nextPos.x - drone.pos.x}
+                  nextDy={drone.nextPos.y - drone.pos.y}
+                  jammed={gameState.jammerTurnsLeft > 0}
+                  size={CELL}
+                />
+              </g>
             </g>
           ))}
 
@@ -1231,13 +1365,18 @@ export const PuzzleArena: React.FC<PuzzleArenaProps> = ({
                 transition: transitionStyle,
               }}
             >
-              <RobotSprite
-                facing={echo.facing}
-                isEcho
-                echoVariant={echo.variant}
-                label={`E${echo.loopNumber}`}
-                size={CELL}
-              />
+              {view3D && (
+                <ellipse cx={CELL / 2} cy={CELL - 7} rx={17} ry={6.5} fill="rgba(217, 70, 239, 0.28)" />
+              )}
+              <g transform={view3D ? 'translate(0, -7)' : undefined}>
+                <RobotSprite
+                  facing={echo.facing}
+                  isEcho
+                  echoVariant={echo.variant}
+                  label={`E${echo.loopNumber}`}
+                  size={CELL}
+                />
+              </g>
             </g>
           ))}
 
@@ -1248,7 +1387,12 @@ export const PuzzleArena: React.FC<PuzzleArenaProps> = ({
               transition: transitionStyle,
             }}
           >
-            <RobotSprite facing={gameState.playerFacing} size={CELL} />
+            {view3D && (
+              <ellipse cx={CELL / 2} cy={CELL - 7} rx={18} ry={7} fill="rgba(6, 182, 212, 0.34)" />
+            )}
+            <g transform={view3D ? 'translate(0, -8)' : undefined}>
+              <RobotSprite facing={gameState.playerFacing} size={CELL} />
+            </g>
           </g>
 
           {/* Ripple & Particle FX Layer */}
@@ -1282,6 +1426,7 @@ export const PuzzleArena: React.FC<PuzzleArenaProps> = ({
             </g>
           ))}
         </svg>
+        </div>
       </div>
     </div>
   );

@@ -411,13 +411,13 @@ export const SECTOR_5_LEVELS: LevelDef[] = [
     ],
   }),
 
-  // LEVEL 50: FINAL BOSS — OMEGA-ZERO: ARCHITECT OF THE LOOP
+  // LEVEL 50: SECTOR 5 BOSS — OMEGA-ZERO: SINGULARITY ARCHITECT
   buildLevel({
     id: 50,
     sector: 5,
     title: 'OMEGA-ZERO: Architect',
-    mechanicLabel: 'FINAL BOSS BATTLE',
-    briefing: 'FINAL BOSS: OMEGA-ZERO commands 4 armored Core Nodes, rotating Singularity Strikes, twin Patrol Drones, and a security beam. Deploy up to 3 Echo Clones and shatter all 4 Cores to break the Time Loop forever!',
+    mechanicLabel: 'SECTOR 5 BOSS',
+    briefing: 'SECTOR 5 BOSS: OMEGA-ZERO commands 4 armored Core Nodes, rotating Singularity Strikes, twin Patrol Drones, and a security beam. Shatter all 4 Cores to breach Sector 6!',
     rows: [
       '#############',
       '#1.P..J..2.L#',
@@ -476,10 +476,10 @@ export const SECTOR_5_LEVELS: LevelDef[] = [
     boss: {
       id: 'omega-zero',
       name: 'OMEGA-ZERO',
-      subtitle: 'Architect of the Loop',
+      subtitle: 'Architect of the Singularity',
       pos: { x: 6, y: 4 },
       maxHp: 4,
-      isFinalBoss: true,
+      isFinalBoss: false,
       attacks: [
         {
           kind: 'cross_blast',
